@@ -16,11 +16,13 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
     final ExecutorService worker=Executors.newSingleThreadExecutor();
     final Handler ui=new Handler(Looper.getMainLooper());
     final Paint paint=new Paint(3),clock=new Paint(3),glass=new Paint(3);
-    final RectF screen=new RectF(0,0,1920,1080), dock=new RectF(42,744,1878,1008);
+    final RectF screen=new RectF(0,0,1920,1080), dock=new RectF(39,784,1881,1014);
     final Path clip=new Path();
-    final Bitmap[] icons=new Bitmap[5];
-    final float[] zoom={0,0,1,0,0},from=new float[5];
-    final SimpleDateFormat time=new SimpleDateFormat("HH:mm",Locale.getDefault());
+    final Bitmap[] icons=new Bitmap[6];
+    final float[] zoom={0,0,1,0,0,0},from=zoom.clone();
+    final SimpleDateFormat time=new SimpleDateFormat("h:mm a",Locale.US);
+    final Skin skin=new Skin();
+    int direction=1;
     String label="";
     SurfaceView surface;
     boolean ready,visible,loading;
@@ -44,23 +46,27 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
         width=mode.getPhysicalWidth()>=3840?3840:1920;
         surface.getHolder().setFixedSize(width,width*9/16);
         surface.getHolder().addCallback(this);
-        clip.addRoundRect(dock,56,56,Path.Direction.CW);
-        glass.setShader(new LinearGradient(0,744,0,1008,0x95fafaff,0x72e8e9f2,Shader.TileMode.CLAMP));
+        clip.addRoundRect(dock,64,64,Path.Direction.CW);
+        glass.setShader(new LinearGradient(0,784,0,1014,0x55202936,0x730a101e,Shader.TileMode.CLAMP));
         clock.setTypeface(Typeface.createFromAsset(getAssets(),"Inter.ttf"));
-        clock.setTextSize(72);clock.setLetterSpacing(-0.055f);
-        clock.setTextAlign(Paint.Align.RIGHT);clock.setColor(0xdaffffff);
+        clock.setTypeface(Typeface.create(clock.getTypeface(),600,false));
+        clock.setTextSize(25);clock.setLetterSpacing(-0.03f);
+        clock.setTextAlign(Paint.Align.RIGHT);clock.setColor(Color.WHITE);
         clock.setShadowLayer(12,1,3,0x66000000);
         for(int i=0;i<5;i++){
             icons[i]=makeTile(apps[i],i);
         }
+        icons[5]=Skin.art(this,5);
         caption.setTypeface(clock.getTypeface());
         caption.setTextAlign(Paint.Align.CENTER);
     }
     Bitmap makeTile(String pkg,int i){
+            Bitmap art=Skin.art(this,i);
+            if(art!=null)return art;
             Tile t=new Tile(this,pkg,i,2);
             t.layout(0,0,600,360);
             Bitmap iconBitmap=Bitmap.createBitmap(600,360,Bitmap.Config.ARGB_8888);
-            Canvas icon=new Canvas(iconBitmap); Path mask=new Path();mask.addRoundRect(0,0,600,360,54,54,Path.Direction.CW);icon.clipPath(mask);t.draw(icon);
+            Canvas icon=new Canvas(iconBitmap); Path mask=new Path();mask.addRoundRect(0,0,600,360,74,74,Path.Direction.CW);icon.clipPath(mask);t.draw(icon);
             iconBitmap.prepareToDraw();
             return iconBitmap;
     }
@@ -121,27 +127,20 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
             paint.setAlpha(previous==null?255:(int)(255*alpha));
             c.drawBitmap(scene.full,null,screen,paint);
             paint.setAlpha(255);
+            skin.status(c,scene,previous,alpha,clock,label,screen);
             c.save();c.clipPath(clip);
             if(previous!=null)c.drawBitmap(previous.frost,null,screen,paint);
             paint.setAlpha(previous==null?255:(int)(255*alpha));
             c.drawBitmap(scene.frost,null,screen,paint);
             paint.setAlpha(255);
-            c.drawRoundRect(dock,56,56,glass);
+            c.drawRoundRect(dock,64,64,glass);
             c.restore();
-            c.drawText(label,1805,135,clock);
-            for(int i=0;i<5;i++){
+            skin.border(c,dock,64);
+            for(int i=0;i<6;i++){
                 zoom[i]=from[i]*u+(i==selected?1-u:0);
-                float x=960+(i-2)*355, z=1+0.195f*zoom[i];
-                c.save();c.translate(x,876);c.scale(z,z);
-                tile.set(-150,-90,150,90);
-                float radius=27;
-                for(int j=6;j>0;j--){
-                    float pad=j*(1.25f+zoom[i]);
-                    paint.setColor(0x0c000000);
-                    c.drawRoundRect(-150-pad,-84-pad,150+pad,96+pad,radius+pad,radius+pad,paint);
-                }
-                paint.setColor(Color.WHITE);
-                c.drawBitmap(icons[i],null,tile,paint);
+                c.save();
+                c.translate(960+(i-2.5f)*298,899);
+                skin.tile(c,icons[i],zoom[i],i==selected?direction*(1-t):0);
                 c.restore();
             }
             if(packages!=null)drawGrid(c);
@@ -154,14 +153,14 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
         switch(key){
             case KeyEvent.KEYCODE_DPAD_LEFT:
             case KeyEvent.KEYCODE_DPAD_RIGHT:
-                int dest=Math.max(0,Math.min(4,selected+(key==21?-1:1)));
+                int dest=Math.max(0,Math.min(5,selected+(key==21?-1:1)));
                 if(dest!=selected){
-                    System.arraycopy(zoom,0,from,0,5);
-                    move=SystemClock.uptimeMillis();selected=dest;draw();
+                    System.arraycopy(zoom,0,from,0,6);
+                    direction=dest-selected;move=SystemClock.uptimeMillis();selected=dest;draw();
                 }
                 return true;
             case KeyEvent.KEYCODE_DPAD_CENTER:case KeyEvent.KEYCODE_ENTER:
-                if(event.getRepeatCount()==0)open(apps[selected]);return true;
+                if(event.getRepeatCount()==0){if(selected==5)allApps();else open(apps[selected]);}return true;
             case KeyEvent.KEYCODE_DPAD_UP:
                 if(event.getRepeatCount()==0)next();return true;
             case KeyEvent.KEYCODE_MENU:case KeyEvent.KEYCODE_DPAD_DOWN:
@@ -193,7 +192,7 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
             }
         }
         if(packages.isEmpty()){closeGrid();return;}
-        cursor=Math.max(0,packages.indexOf(apps[selected]));
+        cursor=selected==5?0:Math.max(0,packages.indexOf(apps[selected]));
         loadPage();
     }
     void loadPage(){
@@ -232,7 +231,7 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
             float x=960+(i%5-2)*355,y=282+i/5*295;
             c.save();c.translate(x,y);
             if(active)c.scale(1.12f,1.12f);
-            if(active)c.drawRoundRect(-154,-94,154,94,31,31,paint);
+            if(active)c.drawRoundRect(-154,-94,154,94,41,41,paint);
             tile.set(-150,-90,150,90);c.drawBitmap(page[i],null,tile,paint);
             c.restore();
             caption.setColor(active?Color.WHITE:0xbfffffff);
