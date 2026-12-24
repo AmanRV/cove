@@ -2,25 +2,20 @@ package dev.amanrv.cove;
 
 import android.graphics.*;
 
-/** Rasterize at peak focus size once, without a lighting pass over the finished art. */
+/** Rasterize the shaped symbols at peak focus size. App wordmarks come from TV banners. */
 final class Artwork {
     private final Bitmap image=Bitmap.createBitmap(640,384,Bitmap.Config.ARGB_8888);
     private final Canvas c=new Canvas(image);
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private static final int[] TOP={0xffff5053,0xff3af47b,0xff29272b,0xffadb6c7,0xff41c3ff};
-    private static final int[] BASE={0xffe00029,0xff09ae4a,0xff070609,0xff515967,0xff1256e4};
 
     static Bitmap render(int index){
         Artwork art=new Artwork();
         art.c.translate(320,192);
-        art.gradient(-192,192,TOP[index],BASE[index]);
-        art.c.drawRoundRect(-320,-192,320,192,79,79,art.p);
         switch(index){
-            case 0:art.youtube();break;
             case 1:art.spotify();break;
-            case 2:art.netflix();break;
             case 3:art.settings();break;
             case 4:art.store();break;
+            default:throw new IllegalArgumentException("No symbol for index "+index);
         }
         art.image.prepareToDraw();
         return art.image;
@@ -29,6 +24,10 @@ final class Artwork {
         p.reset();p.setAntiAlias(true);
         p.setShader(new LinearGradient(0,top,0,bottom,colors,null,Shader.TileMode.CLAMP));
     }
+    private void background(int... colors){
+        gradient(-192,192,colors);
+        c.drawRoundRect(-320,-192,320,192,79,79,p);
+    }
     private void solid(int color){
         p.reset();p.setAntiAlias(true);p.setColor(color);
     }
@@ -36,89 +35,55 @@ final class Artwork {
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(w);
         p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
     }
-    private void face(int color,float... coords){
-        Path shape=new Path();shape.moveTo(coords[0],coords[1]);
-        for(int i=2;i<coords.length;i+=2)shape.lineTo(coords[i],coords[i+1]);
-        shape.close();solid(color);c.drawPath(shape,p);
-    }
-    private void youtube(){
-        Path body=new Path();
-        body.moveTo(0,-108);
-        body.cubicTo(141,-108,154,-109,154,0);
-        body.cubicTo(154,109,141,108,0,108);
-        body.cubicTo(-141,108,-154,109,-154,0);
-        body.cubicTo(-154,-109,-141,-108,0,-108);
-        body.close();
-        Path triangle=new Path();triangle.moveTo(-33,-49);triangle.lineTo(53,0);triangle.lineTo(-33,49);triangle.close();
-        body.op(triangle,Path.Op.DIFFERENCE);
-        gradient(-108,108,0xffffffff,0xfffff9fa,0xffffccd6);
-        c.drawPath(body,p);
-        gradient(-108,108,0xffffffff,0x88ffffff);stroke(3);c.drawPath(body,p);
-    }
     private void spotify(){
-        gradient(-136,136,0xff18261f,0xff030906);
-        c.drawCircle(0,0,136,p);
+        background(0xff393c95,0xff44479a,0xff5151a6);
+        gradient(-150,150,0xff00ff81,0xff00eb70);
+        c.drawCircle(0,0,150,p);
         for(int i=0;i<3;i++){
             Path wave=new Path();
-            float base=-48+44*i, x=91-14*i;
-            wave.moveTo(-x-3,base);
-            wave.cubicTo(-x*.35f,base-20+i*3,x*.50f,base-13+i*3,x,base+14);
-            gradient(base-17,base+22,0xff50ff8c,0xff19d765);stroke(27-i*4.5f);
+            float base=-48+46*i, x=100-14*i;
+            wave.moveTo(-x-5,base);
+            wave.cubicTo(-x*.35f,base-22+i*3,x*.50f,base-15+i*3,x,base+16);
+            solid(0xff155269);stroke(25-i*4.5f);
             c.drawPath(wave,p);
         }
     }
-    private void netflix(){
-        face(0xffbd0017,-79,-135,-26,-135,-26,129,-79,135);
-        face(0xffbd0017,26,-135,79,-135,79,135,26,129);
-        face(0xff750011,-79,-135,-26,55,-26,-8);
-        face(0xff750011,26,8,26,-54,79,135);
-        Path ribbon=new Path();ribbon.moveTo(-79,-135);ribbon.lineTo(-26,-135);
-        ribbon.lineTo(79,135);ribbon.lineTo(26,129);ribbon.close();
-        gradient(-135,135,0xffff3443,0xffed001b,0xffff1728);
-        c.drawPath(ribbon,p);
-    }
     private void settings(){
-        gradient(-145,145,0xff49505d,0xffe1e6f1);
-        c.drawCircle(0,0,146,p);
-        gradient(-140,140,0xff080d16,0xff414958);
-        c.drawCircle(0,0,141,p);
-        for(int i=0;i<60;i++){
-            solid(0xff858f9f);stroke(3);c.drawLine(0,-134,0,-113,p);
-            c.rotate(6);
+        background(0xff98e1ff,0xff629dff,0xff5078f8);
+        Path gear=new Path();
+        gear.addCircle(0,0,122,Path.Direction.CW);
+        for(int i=0;i<36;i++){
+            Path tooth=new Path();tooth.addRoundRect(-6,-146,6,-117,5,5,Path.Direction.CW);
+            Matrix m=new Matrix();m.setRotate(i*10);tooth.transform(m);
+            gear.op(tooth,Path.Op.UNION);
         }
-        // A single machined wheel, with three cut-outs and a separate hub.
-        Path wheel=new Path();
-        wheel.addCircle(0,0,101,Path.Direction.CW);
-        for(int i=0;i<32;i++){
-            Path tooth=new Path();tooth.addRoundRect(-6,-123,6,-96,4,4,Path.Direction.CW);
-            Matrix m=new Matrix();m.setRotate(i*11.25f);tooth.transform(m);
-            wheel.op(tooth,Path.Op.UNION);
-        }
-        Path hole=new Path();hole.addCircle(0,0,80,Path.Direction.CW);
-        wheel.op(hole,Path.Op.DIFFERENCE);
+        Path cut=new Path();cut.addCircle(0,0,104,Path.Direction.CW);
+        gear.op(cut,Path.Op.DIFFERENCE);
         for(int i=0;i<3;i++){
-            Path spoke=new Path();spoke.addRoundRect(-12,-91,12,0,9,9,Path.Direction.CW);
-            Matrix m=new Matrix();m.setRotate(i*120+60);spoke.transform(m);
-            wheel.op(spoke,Path.Op.UNION);
+            Path spoke=new Path();spoke.addRoundRect(-10,-114,10,0,9,9,Path.Direction.CW);
+            Matrix m=new Matrix();m.setRotate(i*120+90);spoke.transform(m);
+            gear.op(spoke,Path.Op.UNION);
         }
-        Path center=new Path();center.addCircle(0,0,35,Path.Direction.CW);
-        wheel.op(center,Path.Op.UNION);
-        gradient(-123,123,0xffffffff,0xffd5dceb,0xff9ea9be);
-        c.drawPath(wheel,p);
-        gradient(-123,123,0xffffffff,0xffced7e8);stroke(2.5f);c.drawPath(wheel,p);
-        solid(0xff303746);c.drawCircle(0,0,19,p);
-        gradient(-15,15,0xfff8fcff,0xffabb8cc);c.drawCircle(0,0,14,p);
+        Path center=new Path();center.addCircle(0,0,22,Path.Direction.CW);
+        gear.op(center,Path.Op.UNION);
+        cut.reset();cut.addCircle(0,0,10,Path.Direction.CW);
+        gear.op(cut,Path.Op.DIFFERENCE);
+        gradient(-146,146,0xfff1ffff,0xffcbf5ff,0xffafe4ff);
+        c.drawPath(gear,p);
+        for(int i=0;i<30;i++){
+            c.save();c.rotate(i*12+6);
+            solid(0xffc6f1ff);stroke(8);c.drawLine(0,-94,0,-79,p);
+            c.restore();
+        }
+        solid(0xffd9f8ff);stroke(9);c.drawCircle(0,0,76,p);
+    }
+    private void bar(float x1,float y1,float x2,float y2,int top,int bottom){
+        gradient(y1-17,y2+17,top,bottom);stroke(34);c.drawLine(x1,y1,x2,y2,p);
     }
     private void store(){
-        gradient(-135,-48,0xffffffff,0xfface0ff);stroke(17);
-        c.drawArc(-53,-132,53,0,180,180,false,p);
-        gradient(-81,129,0xffffffff,0xffeaf8ff,0xffb5ddff);
-        c.drawRoundRect(-119,-81,119,129,30,30,p);
-        solid(0xfaffffff);stroke(3);c.drawRoundRect(-119,-81,119,129,30,30,p);
-        c.translate(-3,24);
-        face(0xff1783f6,-43,-61,19,0,-43,61);
-        face(0xff04b75e,-43,-61,-35,-63,40,-21,18,1);
-        face(0xfff33143,-43,61,-35,63,40,21,18,-1);
-        face(0xffffb000,17,0,38,-22,65,-7,69,0,65,7,38,22);
+        background(0xff00bdff,0xff0096ff,0xff006bf7);
+        bar(23,-109,-104,109,0xfff2fcff,0x9bbfddff);
+        bar(-127,51,127,51,0xf0ecfcff,0xc997caff);
+        bar(-23,-109,104,109,0xffd1f2ff,0xb19bceff);
     }
 }

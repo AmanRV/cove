@@ -97,8 +97,8 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
         caption.setTextAlign(Paint.Align.CENTER);
     }
     Bitmap makeTile(String pkg,int i){
-            if(i>=0)return Artwork.render(i);
-            Tile t=new Tile(this,pkg,2);
+            if(i==1||i==3||i==4)return Artwork.render(i);
+            Tile t=new Tile(this,pkg);
             t.layout(0,0,600,360);
             Bitmap iconBitmap=Bitmap.createBitmap(600,360,Bitmap.Config.ARGB_8888);
             Canvas icon=new Canvas(iconBitmap); Path mask=new Path();mask.addRoundRect(0,0,600,360,74,74,Path.Direction.CW);icon.clipPath(mask);t.draw(icon);
