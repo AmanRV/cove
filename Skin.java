@@ -9,7 +9,7 @@ final class Skin {
     final Path shape=new Path(),chevron=new Path();
     final Shader edge=new LinearGradient(-126,-75,110,76,
             new int[]{0xe6ffffff,0x25ffffff,0x08ffffff,0x8cffffff},null,Shader.TileMode.CLAMP);
-    final Shader rim=new LinearGradient(0,784,0,1014,
+    final Shader rim=new LinearGradient(0,758,0,1030,
             new int[]{0x54ffffff,0x10ffffff,0x15ffffff,0x49ffffff},
             new float[]{0,.27f,.74f,1},Shader.TileMode.CLAMP);
     final Shader accent=new RadialGradient(0,0,405,0x64ffffff,0x00ffffff,Shader.TileMode.CLAMP);
@@ -18,7 +18,7 @@ final class Skin {
     final Matrix matrix=new Matrix();
     Skin(){
         line.setStyle(Paint.Style.STROKE);line.setStrokeCap(Paint.Cap.ROUND);line.setStrokeJoin(Paint.Join.ROUND);
-        chevron.moveTo(936,757);chevron.lineTo(960,748);chevron.lineTo(984,757);
+        chevron.moveTo(936,731);chevron.lineTo(960,722);chevron.lineTo(984,731);
     }
     void status(Canvas c,Scene current,Scene old,float alpha,Paint clock,String text,RectF screen){
         p.setShader(shade);c.drawRect(0,650,1920,1080,p);p.setShader(null);
@@ -45,10 +45,10 @@ final class Skin {
     // Only the rim changes with focus. The artwork retains its original contrast.
     void dockEdge(Canvas c,RectF dock,float x){
         line.setStrokeWidth(1.2f);line.setAlpha(255);line.setShader(rim);
-        c.drawRoundRect(dock,64,64,line);
-        matrix.setTranslate(x,784);
+        c.drawRoundRect(dock,70,70,line);
+        matrix.setTranslate(x,758);
         accent.setLocalMatrix(matrix);line.setShader(accent);
-        c.drawRoundRect(dock,64,64,line);
+        c.drawRoundRect(dock,70,70,line);
         line.setShader(null);
     }
     void tile(Canvas c,Bitmap icon,float z){

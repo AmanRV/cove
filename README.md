@@ -1,35 +1,59 @@
 # cove
 
-An offline, remote-first Android TV home screen. Native Java, no third-party runtime dependencies. Built for a 16∶9 Android TV box and tested on an onn. 4K Streaming Box running Android 14.
+A lightweight, offline Android TV launcher with a frosted five-app dock, rotating 4K wallpapers and a remote-friendly app grid.
 
-## Remote
+![cove home screen with five favorites over a layered sunset](docs/home.png)
 
-- Left and Right move between YouTube, Spotify, Netflix, Settings, Play Store and Apps. OK opens the selected item.
-- Up changes the photo. The three images rotate every five minutes on Home.
-- Down or Menu opens the TV app grid. Back closes it.
-- Home returns through the optional cove Home service on Google TV.
+## Remote controls
 
-## Rendering
+| Button | Action |
+| --- | --- |
+| Left or Right | Move between favorites |
+| OK | Launch the selected app |
+| Down or Menu | Open the Apps grid |
+| Back | Close the grid |
+| Up on Home | Show the next wallpaper |
+| Home | Return to cove when Home routing is enabled |
 
-A fixed-size SurfaceView draws a UHD scene on a 4K display even when Android reports a 1080p logical workspace. The second surface is 3840 × 480 and draws only the focus animation. A worker decodes the JPEG and runs three separable blur passes on a small copy. The launcher releases scene references after 30 seconds away. The system controls memory reclamation.
+The dock includes YouTube, Spotify, Netflix, Settings and Google Play. The Apps grid lists installed TV apps. Wallpapers change every five minutes while Home is visible.
 
-## Local build
+![cove Apps grid over a blurred version of the sunset](docs/apps.png)
 
-Use JDK 17, Android SDK platform 35 and Android build tools 35. Export JAVA_HOME, BT (the build-tools version directory) and ANDROID_JAR (the full path to android.jar). On macOS you can prepare your own photos with the included Swift helper.
+## Build and install
+
+Tested on an onn. 4K Streaming Box running Android 14. The project requires JDK 17, Android SDK Platform 35, Build Tools 35, zip and adb. Set JAVA_HOME and ANDROID_HOME to your JDK and Android SDK directories.
+
+```sh
+export BT="$ANDROID_HOME/build-tools/35.0.0"
+export ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
+./build.sh
+adb install --no-incremental -r build/cove.apk
+adb shell am start -n dev.amanrv.cove/.Home
+```
+
+The build creates a local development key. Keep local.jks private and reuse it when installing updates. Use your own release signing process for distribution.
+
+## Wallpapers
+
+A fresh build draws three landscapes locally. To use photos, put three 3840 × 2160 JPEGs in assets named scene0.jpg, scene1.jpg and scene2.jpg before building. On macOS the included Swift helper prepares 16∶9 copies of your originals.
 
 ```sh
 mkdir -p assets build
 swiftc Photos.swift -o build/photos
 build/photos first.HEIC second.HEIC third.HEIC
 ./build.sh
-adb install --no-incremental -r build/cove.apk
-adb shell am start -n dev.amanrv.cove/.Home
 ```
 
-Alternatively put three 3840 × 2160 JPEGs in assets named scene0.jpg through scene2.jpg. Without photos, the build uses gradients. Optional local PNGs 544007664, 324684580, 363590051 and settings supply icon art. The source uses installed TV banners or generated symbols when these files are absent. Inter is bundled under its included OFL. Personal photos, third-party icon files, the local development keystore and APKs are excluded from version control. A personalized APK contains the photos and icons. Keep it private. The local development key is for device testing only. Keep local.jks to sign updates.
+The assets folder is ignored by Git. A personalized APK contains your photos, so keep that build private.
 
-## Home and privacy
+## Home routing and privacy
 
-No internet, account, shared media or notification permissions. The optional accessibility service receives window-state events only from Google TV Launcher. It checks the Home activity class and starts cove. It cannot retrieve window contents. The Android system and launched apps have their own permissions.
+On TVs that pin Google TV Home, open Settings → System → Accessibility and enable **cove Home**. Disable other Home overrides. Leave the stock launcher enabled. Turn off cove Home to return to the original launcher.
 
-On a box that pins Google TV, turn on cove Home in Settings → System → Accessibility. Leave the stock launcher and recovery components enabled. Turn off cove Home there to return to Google TV. Disable competing Home overrides. No root or boot script is needed.
+The optional service receives window-state events from Google TV Launcher and checks for its Home activity. It cannot retrieve window contents. cove requests no internet, account, shared media or notification permissions. Apps you launch have their own permissions.
+
+## Rendering
+
+The wallpaper surface requests 3840 × 2160 on UHD displays. A separate 3840 × 576 surface handles focus changes without repainting the full scene. A worker decodes the wallpaper and blurs a reduced copy for the dock and clock. The Apps grid slides into view, then renders at the display surface resolution.
+
+The launcher uses native Android views and Canvas. Inter is bundled under the [SIL Open Font License](fonts/OFL.txt). App marks belong to their respective owners.

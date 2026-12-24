@@ -16,7 +16,7 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
     final ExecutorService worker=Executors.newSingleThreadExecutor();
     final Handler ui=new Handler(Looper.getMainLooper());
     final Paint paint=new Paint(3),clock=new Paint(3),glass=new Paint(3);
-    final RectF screen=new RectF(0,0,1920,1080), dock=new RectF(39,784,1881,1014);
+    final RectF screen=new RectF(0,0,1920,1080), dock=new RectF(42,758,1878,1030);
     final Path clip=new Path();
     final Bitmap[] icons=new Bitmap[5];
     final float[] zoom={0,0,1,0,0},from=zoom.clone();
@@ -53,10 +53,10 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
         root.addView(strip,new FrameLayout.LayoutParams(-1,1,Gravity.BOTTOM));
         root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
             FrameLayout.LayoutParams params=(FrameLayout.LayoutParams)strip.getLayoutParams();
-            int h=Math.round((b-t)*240f/1080f);
+            int h=Math.round((b-t)*288f/1080f);
             if(params.height!=h){
                 params.height=h;
-                params.bottomMargin=Math.round((b-t)*60f/1080f);
+                params.bottomMargin=Math.round((b-t)*42f/1080f);
                 strip.setLayoutParams(params);
             }
         });
@@ -77,14 +77,14 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
         width=mode.getPhysicalWidth()>=3840?3840:1920;
         surface.getHolder().setFixedSize(width,width*9/16);
         surface.getHolder().addCallback(this);
-        strip.getHolder().setFixedSize(width,width/8);
+        strip.getHolder().setFixedSize(width,width*3/20);
         strip.getHolder().addCallback(new SurfaceHolder.Callback(){
             public void surfaceCreated(SurfaceHolder h){stripReady=true;}
             public void surfaceChanged(SurfaceHolder h,int f,int w,int height){drawTiles();}
             public void surfaceDestroyed(SurfaceHolder h){stripReady=false;}
         });
-        clip.addRoundRect(dock,64,64,Path.Direction.CW);
-        glass.setShader(new LinearGradient(0,784,0,1014,0x55202936,0x730a101e,Shader.TileMode.CLAMP));
+        clip.addRoundRect(dock,70,70,Path.Direction.CW);
+        glass.setShader(new LinearGradient(0,758,0,1030,0x55202936,0x730a101e,Shader.TileMode.CLAMP));
         clock.setTypeface(Typeface.createFromAsset(getAssets(),"Inter.ttf"));
         clock.setTypeface(Typeface.create(clock.getTypeface(),600,false));
         clock.setTextSize(25);clock.setLetterSpacing(-0.03f);
@@ -167,7 +167,7 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
             paint.setAlpha(previous==null?255:(int)(255*alpha));
             c.drawBitmap(scene.frost,null,screen,paint);
             paint.setAlpha(255);
-            c.drawRoundRect(dock,64,64,glass);
+            c.drawRoundRect(dock,70,70,glass);
             c.restore();
 
             if(gridShown)drawGrid(c);
@@ -188,8 +188,8 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
         try {
             c.drawColor(Color.TRANSPARENT,PorterDuff.Mode.CLEAR);
             if(gridShown)return;
-            c.scale(c.getWidth()/1920f,c.getHeight()/240f);
-            c.translate(0,-780);
+            c.scale(c.getWidth()/1920f,c.getHeight()/288f);
+            c.translate(0,-750);
             float center=0;
             for(int i=0;i<5;i++){
                 zoom[i]=from[i]*u+(i==selected?1-u:0);
@@ -198,8 +198,8 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
             skin.dockEdge(c,dock,center);
             for(int i=0;i<5;i++){
                 c.save();
-                c.translate(960+(i-2f)*355,899);
-                c.scale(1.18f,1.18f);
+                c.translate(960+(i-2f)*355,894);
+                c.scale(1.16f,1.16f);
                 skin.tile(c,icons[i],zoom[i]);
                 c.restore();
             }
