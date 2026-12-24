@@ -23,7 +23,7 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
     final SimpleDateFormat time=new SimpleDateFormat("h:mm a",Locale.US);
     final Skin skin=new Skin();
 
-    String label="";
+    String label="", dateLabel="";
     SurfaceView surface,strip;
     View transition;
     boolean gridShown,animating;
@@ -119,7 +119,9 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
     final Runnable tick=new Runnable(){
         public void run(){
             long now=System.currentTimeMillis();
+            time.setTimeZone(TimeZone.getDefault());
             label=time.format(new Date(now));
+            dateLabel=DateLabel.format(now);
             if(SystemClock.elapsedRealtime()>=deadline)next(); else {ui.removeCallbacks(rotate);ui.postDelayed(rotate,deadline-SystemClock.elapsedRealtime());}
             draw();
             ui.removeCallbacks(this);
@@ -161,7 +163,7 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
             paint.setAlpha(previous==null?255:(int)(255*alpha));
             c.drawBitmap(scene.full,null,screen,paint);
             paint.setAlpha(255);
-            skin.status(c,scene,previous,alpha,clock,label,screen);
+            skin.status(c,scene,previous,alpha,clock,label,dateLabel,screen);
             c.save();c.clipPath(clip);
             if(previous!=null)c.drawBitmap(previous.frost,null,screen,paint);
             paint.setAlpha(previous==null?255:(int)(255*alpha));

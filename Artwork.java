@@ -49,7 +49,7 @@ final class Artwork {
         }
     }
     private void settings(){
-        background(0xffa9a9ad,0xff88888c,0xff5e5e62);
+        background(0xff949498,0xff737377,0xff49494d);
         Path gear=new Path();
         gear.addCircle(0,0,122,Path.Direction.CW);
         for(int i=0;i<36;i++){

@@ -30,11 +30,23 @@ final class Skin {
         line.setStyle(Paint.Style.STROKE);line.setStrokeCap(Paint.Cap.ROUND);line.setStrokeJoin(Paint.Join.ROUND);
         chevron.moveTo(936,731);chevron.lineTo(960,722);chevron.lineTo(984,731);
     }
-    void status(Canvas c,Scene current,Scene old,float alpha,Paint clock,String text,RectF screen){
+    void status(Canvas c,Scene current,Scene old,float alpha,Paint clock,String text,String date,RectF screen){
         p.setShader(shade);c.drawRect(0,650,1920,1080,p);p.setShader(null);
         line.setColor(0xcaffffff);line.setStrokeWidth(5);
         c.drawPath(chevron,line);
         pill.set(1870-91-clock.measureText(text),50,1870,110);
+        capsule(c,current,old,alpha,screen);
+        pill.set(50,50,96+clock.measureText(date),110);
+        capsule(c,current,old,alpha,screen);
+        c.drawText(date,pill.right-23,89,clock);
+        c.drawText(text,1802,89,clock);
+        p.setColor(Color.WHITE);p.setShader(avatar);c.drawCircle(1840,80,25,p);p.setShader(null);
+        monogram.setTypeface(clock.getTypeface());monogram.setColor(0xff532142);
+        monogram.setTextSize(26);monogram.setTextAlign(Paint.Align.CENTER);
+        c.drawText("A",1840,89,monogram);
+    }
+    private void capsule(Canvas c,Scene current,Scene old,float alpha,RectF screen){
+        p.setColor(Color.WHITE);
         shape.reset();shape.addRoundRect(pill,30,30,Path.Direction.CW);
         c.save();c.clipPath(shape);
         if(old!=null)c.drawBitmap(old.frost,null,screen,p);
@@ -42,11 +54,6 @@ final class Skin {
         c.drawBitmap(current.frost,null,screen,p);
         p.setColor(0x6920272e);c.drawRoundRect(pill,30,30,p);c.restore();
         border(c,pill,30);
-        c.drawText(text,1802,89,clock);
-        p.setColor(Color.WHITE);p.setShader(avatar);c.drawCircle(1840,80,25,p);p.setShader(null);
-        monogram.setTypeface(clock.getTypeface());monogram.setColor(0xff532142);
-        monogram.setTextSize(26);monogram.setTextAlign(Paint.Align.CENTER);
-        c.drawText("A",1840,89,monogram);
     }
     void border(Canvas c,RectF bounds,float r){
         line.setStrokeWidth(1.25f);line.setColor(0x64ffffff);
