@@ -2,7 +2,12 @@
 
 A minimal Google TV launcher that recreates the look and feel of Apple TV.
 
-![cove home screen with a mountain wallpaper, date, clock and five apps](docs/home.png)
+![cove Home with a garden and pond wallpaper](docs/cove-garden.png)
+
+<p>
+  <img src="docs/cove-alpine-cabin.png" width="49%" alt="cove Home with an alpine cabin wallpaper">
+  <img src="docs/cove-mountain-valley.png" width="49%" alt="cove Home with a mountain valley wallpaper">
+</p>
 
 ## Using cove
 
@@ -10,7 +15,7 @@ Use Left and Right to pick an app and OK to open it. Press Down or Menu to see a
 
 Press Up on Home to change the wallpaper. It also changes every five minutes.
 
-![Apps with Settings selected](docs/apps.png)
+![Apps with Settings selected](docs/cove-app-grid.png)
 
 ## Build and install
 
