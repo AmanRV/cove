@@ -1,0 +1,6 @@
+assets/
+build/
+*.jks
+*.apk
+*.idsig
+.DS_Store
