@@ -48,26 +48,4 @@ final class Scene {
             dst[x*height+y]=Color.rgb(r/11,g/11,b/11);
         }
     }
-    static final class Layer extends View {
-        Scene scene;
-        final Paint p=new Paint(3), tint=new Paint(3);
-        final RectF screen=new RectF(0,0,1920,1080);
-        final RectF dock=new RectF(42,744,1878,1008);
-        final Path clip=new Path();
-        Layer(Context c){
-            super(c);
-            clip.addRoundRect(dock,56,56,Path.Direction.CW);
-            tint.setShader(new LinearGradient(0,744,0,1008,0x80fafaff,0x62e8e9f2,Shader.TileMode.CLAMP));
-        }
-        protected void onDraw(Canvas c){
-            if(scene==null)return;
-            c.scale(getWidth()/1920f,getHeight()/1080f);
-            c.drawBitmap(scene.full,null,screen,p);
-            c.save();
-            c.clipPath(clip);
-            c.drawBitmap(scene.frost,null,screen,p);
-            c.drawRoundRect(dock,56,56,tint);
-            c.restore();
-        }
-    }
 }
