@@ -26,7 +26,7 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
     String label="", dateLabel="";
     SurfaceView surface,strip;
     View transition;
-    boolean gridShown,animating;
+    boolean gridOpen,gridReady;
     int generation;
     boolean stripReady;
     boolean ready,visible,loading;
@@ -60,21 +60,41 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
                 strip.setLayoutParams(params);
             }
         });
-        // Cache a transient layer for the slide, then return to a true UHD grid.
-        transition=new View(this){
-            protected void onDraw(Canvas canvas){
-                if(page==null || scene==null)return;
-                canvas.save();
-                canvas.scale(getWidth()/1920f,getHeight()/1080f);
-                drawGrid(canvas);
-                canvas.restore();
-            }
-        };
+        Display.Mode mode=getWindowManager().getDefaultDisplay().getMode();
+        width=mode.getPhysicalWidth()>=3840?3840:1920;
+        // One grid stays in place from first frame to dismissal. The compositor
+        // moves the cached surface without uploading another wallpaper per frame.
+        if(Build.VERSION.SDK_INT>=34){
+            SurfaceView layer=new SurfaceView(this);
+            layer.setZOrderOnTop(true);
+            layer.getHolder().setFixedSize(width,width*9/16);
+            layer.getHolder().addCallback(new SurfaceHolder.Callback(){
+                public void surfaceCreated(SurfaceHolder h){}
+                public void surfaceChanged(SurfaceHolder h,int f,int w,int height){
+                    boolean first=!gridReady;
+                    gridReady=true;
+                    if(gridOpen){
+                        refreshGrid();
+                        if(first){
+                            int ticket=generation;
+                            layer.postOnAnimation(()->{
+                                if(ticket==generation && gridOpen)animateGrid(true);
+                            });
+                        }
+                    }
+                }
+                public void surfaceDestroyed(SurfaceHolder h){gridReady=false;}
+            });
+            transition=layer;
+        }else{
+            transition=new View(this){
+                protected void onDraw(Canvas canvas){paintGrid(canvas);}
+            };
+            transition.setLayerType(View.LAYER_TYPE_HARDWARE,null);
+        }
         transition.setVisibility(View.GONE);
         root.addView(transition,new FrameLayout.LayoutParams(-1,-1));
         setContentView(root);
-        Display.Mode mode=getWindowManager().getDefaultDisplay().getMode();
-        width=mode.getPhysicalWidth()>=3840?3840:1920;
         surface.getHolder().setFixedSize(width,width*9/16);
         surface.getHolder().addCallback(this);
         strip.getHolder().setFixedSize(width,width*3/20);
@@ -110,7 +130,7 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
     public void surfaceChanged(SurfaceHolder holder,int format,int w,int h){draw();}
     public void surfaceDestroyed(SurfaceHolder holder){ready=false;}
     protected void onResume(){super.onResume();ui.removeCallbacks(release);visible=true;tick.run();}
-    protected void onPause(){visible=false;ui.postDelayed(release,30000);ui.removeCallbacks(rotate);ui.removeCallbacks(tick);super.onPause();}
+    protected void onPause(){resetGrid();visible=false;ui.postDelayed(release,30000);ui.removeCallbacks(rotate);ui.removeCallbacks(tick);super.onPause();}
     protected void onDestroy(){ui.removeCallbacksAndMessages(null);worker.shutdownNow();super.onDestroy();}
     protected void onNewIntent(Intent intent){
         super.onNewIntent(intent);
@@ -129,6 +149,7 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
         }
     };
     void next(){
+        if(gridOpen){ui.removeCallbacks(rotate);ui.postDelayed(rotate,30000);return;}
         if(loading||previous!=null && visible && SystemClock.uptimeMillis()-fade<550)return;
         loading=true;
         index=(index+1)%3;
@@ -172,7 +193,7 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
             c.drawRoundRect(dock,70,70,glass);
             c.restore();
 
-            if(gridShown)drawGrid(c);
+
         }finally{holder.unlockCanvasAndPost(c);}
         surface.removeCallbacks(frame);
         if(previous!=null)surface.postOnAnimation(frame);
@@ -189,7 +210,7 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
         if(c==null)return;
         try {
             c.drawColor(Color.TRANSPARENT,PorterDuff.Mode.CLEAR);
-            if(gridShown)return;
+
             c.scale(c.getWidth()/1920f,c.getHeight()/288f);
             c.translate(0,-750);
             float center=0;
@@ -210,11 +231,7 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
         if(t<1)strip.postOnAnimation(tileFrame);
     }
     public boolean onKeyDown(int key,KeyEvent event){
-        if(animating){
-            if(key==KeyEvent.KEYCODE_BACK && transition.getAlpha()>0)closeGrid();
-            return true;
-        }
-        if(packages!=null)return gridKey(key,event);
+        if(gridOpen)return gridKey(key,event);
         switch(key){
             case KeyEvent.KEYCODE_DPAD_LEFT:
             case KeyEvent.KEYCODE_DPAD_RIGHT:
@@ -244,6 +261,8 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
         Toast.makeText(this,"App unavailable. Open Play Store to install it.",Toast.LENGTH_SHORT).show();
     }
     void allApps(){
+        if(scene==null)return;
+        if(packages!=null){animateGrid(true);return;}
         PackageManager pm=getPackageManager();
         packages=new ArrayList<>();
         names=new ArrayList<>();
@@ -256,10 +275,20 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
                 packages.add(pkg); names.add(info.loadLabel(pm).toString());
             }
         }
-        if(packages.isEmpty()){closeGrid();return;}
+        if(packages.isEmpty()){resetGrid();return;}
         cursor=Math.max(0,packages.indexOf(apps[selected]));
         loadPage();
-        animateGrid(true);
+        gridOpen=true;
+        transition.setPivotX(surface.getWidth()/2f);
+        transition.setPivotY(surface.getHeight());
+        transition.setScaleX(1.042f);
+        transition.setScaleY(1.042f);
+        transition.setAlpha(0);
+        transition.setVisibility(View.VISIBLE);
+        if(!(transition instanceof SurfaceView)||gridReady){
+            refreshGrid();
+            animateGrid(true);
+        }
     }
     void loadPage(){
         pageStart=cursor/15*15;
@@ -269,45 +298,53 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
             int n=Arrays.asList(apps).indexOf(pkg);
             page[i]=n>=0?icons[n]:makeTile(pkg,-1);
         }
-        if(gridShown)draw();
+        if(gridOpen)refreshGrid();
+    }
+    void paintGrid(Canvas c){
+        if(page==null||scene==null)return;
+        c.save();
+        c.scale(c.getWidth()/1920f,c.getHeight()/1080f);
+        drawGrid(c);
+        c.restore();
+    }
+    void refreshGrid(){
+        if(!(transition instanceof SurfaceView)){
+            transition.invalidate();
+            return;
+        }
+        if(!gridReady||!gridOpen||!visible)return;
+        SurfaceHolder h=((SurfaceView)transition).getHolder();
+        if(!h.getSurface().isValid())return;
+        Canvas c=h.lockHardwareCanvas();
+        if(c==null)return;
+        try{paintGrid(c);}finally{h.unlockCanvasAndPost(c);}
     }
     void resetGrid(){
         generation++;
         transition.animate().cancel();
+        gridOpen=false;
+        gridReady=false;
         transition.setVisibility(View.GONE);
-        gridShown=animating=false;
         packages=null;page=null;
     }
     void closeGrid(){
-        if(packages!=null)animateGrid(false);
+        if(gridOpen)animateGrid(false);
     }
     void animateGrid(boolean opening){
         int ticket=++generation;
+        gridOpen=opening;
         transition.animate().cancel();
-        boolean interrupted=animating;
-        animating=true;
-        float distance=surface.getHeight()*.115f;
-        if(!interrupted){
-            transition.setTranslationY(opening?distance:0);
-            transition.setAlpha(opening?0:1);
+        if(transition instanceof SurfaceView && !gridReady){
+            if(!opening)resetGrid();
+            return;
         }
-        transition.setVisibility(View.VISIBLE);
-        transition.invalidate();
-        transition.postOnAnimation(()->{
-            if(ticket!=generation)return;
-            if(!opening){gridShown=false;draw();}
-            transition.animate().alpha(opening?1:0).translationY(opening?0:distance)
-                .setDuration(opening?310:245).withLayer()
-                .setInterpolator(new android.view.animation.PathInterpolator(.22f,.76f,.24f,1))
-                .withEndAction(()->{
-                    if(ticket!=generation)return;
-                    if(!opening){resetGrid();return;}
-                    gridShown=true;draw();
-                    transition.postOnAnimation(()->transition.postOnAnimation(()->{
-                        if(ticket==generation){transition.setVisibility(View.GONE);animating=false;}
-                    }));
-                }).start();
-        });
+        transition.animate().alpha(opening?1:0)
+            .scaleX(opening?1:1.042f).scaleY(opening?1:1.042f)
+            .setDuration(opening?320:260)
+            .setInterpolator(new android.view.animation.PathInterpolator(.32f,.1f,.25f,1))
+            .withEndAction(()->{
+                if(ticket==generation&&!opening)resetGrid();
+            }).start();
     }
     boolean gridKey(int key,KeyEvent e){
         switch(key){
@@ -317,10 +354,10 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
             case KeyEvent.KEYCODE_DPAD_LEFT:cursor=Math.max(cursor-1,0);break;
             case KeyEvent.KEYCODE_DPAD_RIGHT:cursor=Math.min(cursor+1,packages.size()-1);break;
             case KeyEvent.KEYCODE_DPAD_CENTER:case KeyEvent.KEYCODE_ENTER:
-                if(e.getRepeatCount()==0){String pkg=packages.get(cursor);resetGrid();draw();open(pkg);}return true;
+                if(e.getRepeatCount()==0){String pkg=packages.get(cursor);resetGrid();open(pkg);}return true;
             default:return false;
         }
-        if(cursor/15!=pageStart/15)loadPage();else draw();
+        if(cursor/15!=pageStart/15)loadPage();else refreshGrid();
         return true;
     }
     void drawGrid(Canvas c){
