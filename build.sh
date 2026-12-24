@@ -2,10 +2,11 @@
 set -eu
 export PATH="$JAVA_HOME/bin:$BT:$PATH"
 umask 077
-mkdir -p build/classes assets
-cp fonts/* assets/
+mkdir -p build/classes assets build/media
+cp fonts/* build/media/
+for f in assets/scene[012].jpg; do if [ -f "$f" ]; then cp "$f" build/media/; fi; done
 aapt2 compile --dir res -o build/res.zip
-aapt2 link -I "$ANDROID_JAR" --manifest AndroidManifest.xml -A assets -o build/base.apk build/res.zip
+aapt2 link -I "$ANDROID_JAR" --manifest AndroidManifest.xml -A build/media -o build/base.apk build/res.zip
 javac --release 11 -cp "$ANDROID_JAR" -d build/classes *.java
 d8 --min-api 28 --lib "$ANDROID_JAR" --output build build/classes/dev/amanrv/cove/*.class
 (cd build && zip -q base.apk classes.dex)

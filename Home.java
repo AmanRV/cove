@@ -22,7 +22,7 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
     final float[] zoom={0,0,1,0,0,0},from=zoom.clone();
     final SimpleDateFormat time=new SimpleDateFormat("h:mm a",Locale.US);
     final Skin skin=new Skin();
-    int direction=1;
+
     String label="";
     SurfaceView surface,strip;
     boolean stripReady;
@@ -78,14 +78,13 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
         for(int i=0;i<5;i++){
             icons[i]=makeTile(apps[i],i);
         }
-        icons[5]=Skin.art(this,5);
+        icons[5]=Artwork.render(5);
         caption.setTypeface(clock.getTypeface());
         caption.setTextAlign(Paint.Align.CENTER);
     }
     Bitmap makeTile(String pkg,int i){
-            Bitmap art=Skin.art(this,i);
-            if(art!=null)return art;
-            Tile t=new Tile(this,pkg,i,2);
+            if(i>=0)return Artwork.render(i);
+            Tile t=new Tile(this,pkg,2);
             t.layout(0,0,600,360);
             Bitmap iconBitmap=Bitmap.createBitmap(600,360,Bitmap.Config.ARGB_8888);
             Canvas icon=new Canvas(iconBitmap); Path mask=new Path();mask.addRoundRect(0,0,600,360,74,74,Path.Direction.CW);icon.clipPath(mask);t.draw(icon);
@@ -156,7 +155,7 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
             paint.setAlpha(255);
             c.drawRoundRect(dock,64,64,glass);
             c.restore();
-            skin.border(c,dock,64);
+
             if(packages!=null)drawGrid(c);
         }finally{holder.unlockCanvasAndPost(c);}
         surface.removeCallbacks(frame);
@@ -177,11 +176,16 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
             if(packages!=null)return;
             c.scale(c.getWidth()/1920f,c.getHeight()/240f);
             c.translate(0,-780);
+            float center=0;
             for(int i=0;i<6;i++){
                 zoom[i]=from[i]*u+(i==selected?1-u:0);
+                center+=zoom[i]*(960+(i-2.5f)*298);
+            }
+            skin.dockEdge(c,dock,center);
+            for(int i=0;i<6;i++){
                 c.save();
                 c.translate(960+(i-2.5f)*298,899);
-                skin.tile(c,icons[i],zoom[i],i==selected?direction*(1-t):0);
+                skin.tile(c,icons[i],zoom[i]);
                 c.restore();
             }
         } finally {holder.unlockCanvasAndPost(c);}
@@ -196,7 +200,7 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
                 int dest=Math.max(0,Math.min(5,selected+(key==21?-1:1)));
                 if(dest!=selected){
                     System.arraycopy(zoom,0,from,0,6);
-                    direction=dest-selected;move=SystemClock.uptimeMillis();selected=dest;drawTiles();
+                    move=SystemClock.uptimeMillis();selected=dest;drawTiles();
                 }
                 return true;
             case KeyEvent.KEYCODE_DPAD_CENTER:case KeyEvent.KEYCODE_ENTER:
