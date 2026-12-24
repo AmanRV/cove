@@ -24,7 +24,8 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
     final Skin skin=new Skin();
     int direction=1;
     String label="";
-    SurfaceView surface;
+    SurfaceView surface,strip;
+    boolean stripReady;
     boolean ready,visible,loading;
     Scene scene,previous;
     int selected=2,index=-1,width;
@@ -41,11 +42,32 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
     public void onCreate(Bundle state){
         super.onCreate(state);
         surface=new SurfaceView(this);
-        setContentView(surface);
+        FrameLayout root=new FrameLayout(this);
+        root.addView(surface);
+        strip=new SurfaceView(this);
+        strip.setZOrderMediaOverlay(true);
+        strip.getHolder().setFormat(PixelFormat.TRANSLUCENT);
+        root.addView(strip,new FrameLayout.LayoutParams(-1,1,Gravity.BOTTOM));
+        root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+            FrameLayout.LayoutParams params=(FrameLayout.LayoutParams)strip.getLayoutParams();
+            int h=Math.round((b-t)*240f/1080f);
+            if(params.height!=h){
+                params.height=h;
+                params.bottomMargin=Math.round((b-t)*60f/1080f);
+                strip.setLayoutParams(params);
+            }
+        });
+        setContentView(root);
         Display.Mode mode=getWindowManager().getDefaultDisplay().getMode();
         width=mode.getPhysicalWidth()>=3840?3840:1920;
         surface.getHolder().setFixedSize(width,width*9/16);
         surface.getHolder().addCallback(this);
+        strip.getHolder().setFixedSize(width,width/8);
+        strip.getHolder().addCallback(new SurfaceHolder.Callback(){
+            public void surfaceCreated(SurfaceHolder h){stripReady=true;}
+            public void surfaceChanged(SurfaceHolder h,int f,int w,int height){drawTiles();}
+            public void surfaceDestroyed(SurfaceHolder h){stripReady=false;}
+        });
         clip.addRoundRect(dock,64,64,Path.Direction.CW);
         glass.setShader(new LinearGradient(0,784,0,1014,0x55202936,0x730a101e,Shader.TileMode.CLAMP));
         clock.setTypeface(Typeface.createFromAsset(getAssets(),"Inter.ttf"));
@@ -110,12 +132,11 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
     }
     final Runnable rotate=()->{if(visible)next();};
     final Runnable frame=this::draw;
+    final Runnable tileFrame=this::drawTiles;
     final RectF tile=new RectF();
     void draw(){
         if(!ready||!visible||scene==null)return;
         long now=SystemClock.uptimeMillis();
-        float t=Math.min(1f,(now-move)/185f);
-        float u=(1-t)*(1-t)*(1-t);
         float alpha=Math.min(1f,(now-fade)/550f);
         if(alpha>=1)previous=null;
         SurfaceHolder holder=surface.getHolder();
@@ -136,6 +157,26 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
             c.drawRoundRect(dock,64,64,glass);
             c.restore();
             skin.border(c,dock,64);
+            if(packages!=null)drawGrid(c);
+        }finally{holder.unlockCanvasAndPost(c);}
+        surface.removeCallbacks(frame);
+        if(previous!=null)surface.postOnAnimation(frame);
+        else drawTiles();
+    }
+    // Isolate focus motion from the expensive full-screen wallpaper surface.
+    void drawTiles(){
+        if(!stripReady||!visible)return;
+        long now=SystemClock.uptimeMillis();
+        float t=Math.min(1f,(now-move)/185f);
+        float u=(1-t)*(1-t)*(1-t);
+        SurfaceHolder holder=strip.getHolder();
+        Canvas c=holder.lockHardwareCanvas();
+        if(c==null)return;
+        try {
+            c.drawColor(Color.TRANSPARENT,PorterDuff.Mode.CLEAR);
+            if(packages!=null)return;
+            c.scale(c.getWidth()/1920f,c.getHeight()/240f);
+            c.translate(0,-780);
             for(int i=0;i<6;i++){
                 zoom[i]=from[i]*u+(i==selected?1-u:0);
                 c.save();
@@ -143,10 +184,9 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
                 skin.tile(c,icons[i],zoom[i],i==selected?direction*(1-t):0);
                 c.restore();
             }
-            if(packages!=null)drawGrid(c);
-        }finally{holder.unlockCanvasAndPost(c);}
-        surface.removeCallbacks(frame);
-        if(t<1||previous!=null)surface.postOnAnimation(frame);
+        } finally {holder.unlockCanvasAndPost(c);}
+        strip.removeCallbacks(tileFrame);
+        if(t<1)strip.postOnAnimation(tileFrame);
     }
     public boolean onKeyDown(int key,KeyEvent event){
         if(packages!=null)return gridKey(key,event);
@@ -156,7 +196,7 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
                 int dest=Math.max(0,Math.min(5,selected+(key==21?-1:1)));
                 if(dest!=selected){
                     System.arraycopy(zoom,0,from,0,6);
-                    direction=dest-selected;move=SystemClock.uptimeMillis();selected=dest;draw();
+                    direction=dest-selected;move=SystemClock.uptimeMillis();selected=dest;drawTiles();
                 }
                 return true;
             case KeyEvent.KEYCODE_DPAD_CENTER:case KeyEvent.KEYCODE_ENTER:

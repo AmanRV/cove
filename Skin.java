@@ -14,7 +14,13 @@ final class Skin {
     final Shader avatar=new LinearGradient(0,55,0,106,0xffffd4cb,0xffbb619a,Shader.TileMode.CLAMP);
     final Shader shade=new LinearGradient(0,650,0,1080,0x00000000,0x77030a10,Shader.TileMode.CLAMP);
     final Matrix matrix=new Matrix();
+    final Bitmap shadow=Bitmap.createBitmap(360,225,Bitmap.Config.ARGB_8888);
+    final RectF bounds=new RectF(-180,-105,180,120);
     Skin(){
+        Paint pen=new Paint(3);
+        pen.setColor(0x72000000);
+        pen.setMaskFilter(new BlurMaskFilter(8,BlurMaskFilter.Blur.NORMAL));
+        new Canvas(shadow).drawRoundRect(31,22,329,200,37,37,pen);
         line.setStyle(Paint.Style.STROKE);line.setStrokeCap(Paint.Cap.ROUND);line.setStrokeJoin(Paint.Join.ROUND);
         chevron.moveTo(936,757);chevron.lineTo(960,748);chevron.lineTo(984,757);
     }
@@ -45,11 +51,8 @@ final class Skin {
         c.skew(0,drift*.036f);
         float scale=1+.219f*z;
         c.scale(scale,scale);
-        for(int j=10;j>0;j--){
-            float pad=j*(.75f+z*.7f);
-            p.setColor(0x08000000);
-            c.drawRoundRect(-125-pad,-70-pad,125+pad,80+pad,31+pad,31+pad,p);
-        }
+        p.setAlpha((int)(145+110*z));
+        c.drawBitmap(shadow,null,bounds,p);
         p.setColor(Color.WHITE);
         c.drawBitmap(icon,null,card,p);
         p.setShader(satin);c.drawRoundRect(card,31,31,p);
@@ -82,7 +85,7 @@ final class Skin {
             Bitmap source=BitmapFactory.decodeStream(in);
             if(source==null)return null;
             int w=source.getWidth();
-            float size=new float[]{365,339,390,424}[i];
+            float size=new float[]{365,339,360,424}[i];
             c.translate(300,180);c.scale(size/w,size/w);
             Path mask=new Path();
             if(i==3||i==1)mask.addCircle(0,0,w*(i==3?.351f:.414f),Path.Direction.CW);
