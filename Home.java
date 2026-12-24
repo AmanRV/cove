@@ -271,7 +271,7 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
             float x=960+(i%5-2)*355,y=282+i/5*295;
             c.save();c.translate(x,y);
             if(active)c.scale(1.12f,1.12f);
-            if(active)c.drawRoundRect(-154,-94,154,94,41,41,paint);
+            if(active){paint.setColor(0xecffffff);c.drawRoundRect(-154,-94,154,94,41,41,paint);paint.setColor(Color.WHITE);}
             tile.set(-150,-90,150,90);c.drawBitmap(page[i],null,tile,paint);
             c.restore();
             caption.setColor(active?Color.WHITE:0xbfffffff);
