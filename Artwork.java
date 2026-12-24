@@ -7,8 +7,8 @@ final class Artwork {
     private final Bitmap image=Bitmap.createBitmap(640,384,Bitmap.Config.ARGB_8888);
     private final Canvas c=new Canvas(image);
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private static final int[] TOP={0xffff5053,0xff3af47b,0xff29272b,0xffadb6c7,0xff41c3ff,0xff926afa};
-    private static final int[] BASE={0xffe00029,0xff09ae4a,0xff070609,0xff515967,0xff1256e4,0xff4921bd};
+    private static final int[] TOP={0xffff5053,0xff3af47b,0xff29272b,0xffadb6c7,0xff41c3ff};
+    private static final int[] BASE={0xffe00029,0xff09ae4a,0xff070609,0xff515967,0xff1256e4};
 
     static Bitmap render(int index){
         Artwork art=new Artwork();
@@ -21,7 +21,6 @@ final class Artwork {
             case 2:art.netflix();break;
             case 3:art.settings();break;
             case 4:art.store();break;
-            case 5:art.apps();break;
         }
         art.image.prepareToDraw();
         return art.image;
@@ -121,13 +120,5 @@ final class Artwork {
         face(0xff04b75e,-43,-61,-35,-63,40,-21,18,1);
         face(0xfff33143,-43,61,-35,63,40,21,18,-1);
         face(0xffffb000,17,0,38,-22,65,-7,69,0,65,7,38,22);
-    }
-    private void apps(){
-        for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){
-            float a=x*87,d=y*87;
-            gradient(d-34,d+34,0xffffffff,0xfff2eaff,0xffc3b4ff);
-            c.drawRoundRect(a-34,d-34,a+34,d+34,17,17,p);
-            solid(0xbeffffff);stroke(2);c.drawRoundRect(a-34,d-34,a+34,d+34,17,17,p);
-        }
     }
 }
