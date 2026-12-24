@@ -36,20 +36,20 @@ final class Artwork {
         p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
     }
     private void spotify(){
-        background(0xff393c95,0xff44479a,0xff5151a6);
-        gradient(-150,150,0xff00ff81,0xff00eb70);
+        background(0xff101010,0xff050505,0xff000000);
+        solid(0xff1ed760);
         c.drawCircle(0,0,150,p);
         for(int i=0;i<3;i++){
             Path wave=new Path();
             float base=-48+46*i, x=100-14*i;
             wave.moveTo(-x-5,base);
             wave.cubicTo(-x*.35f,base-22+i*3,x*.50f,base-15+i*3,x,base+16);
-            solid(0xff155269);stroke(25-i*4.5f);
+            solid(0xff030303);stroke(25-i*4.5f);
             c.drawPath(wave,p);
         }
     }
     private void settings(){
-        background(0xff98e1ff,0xff629dff,0xff5078f8);
+        background(0xffa9a9ad,0xff88888c,0xff5e5e62);
         Path gear=new Path();
         gear.addCircle(0,0,122,Path.Direction.CW);
         for(int i=0;i<36;i++){
@@ -68,20 +68,20 @@ final class Artwork {
         gear.op(center,Path.Op.UNION);
         cut.reset();cut.addCircle(0,0,10,Path.Direction.CW);
         gear.op(cut,Path.Op.DIFFERENCE);
-        gradient(-146,146,0xfff1ffff,0xffcbf5ff,0xffafe4ff);
+        gradient(-146,146,0xffffffff,0xffededee,0xffc3c3c6);
         c.drawPath(gear,p);
         for(int i=0;i<30;i++){
             c.save();c.rotate(i*12+6);
-            solid(0xffc6f1ff);stroke(8);c.drawLine(0,-94,0,-79,p);
+            solid(0xffc5c5c8);stroke(8);c.drawLine(0,-94,0,-79,p);
             c.restore();
         }
-        solid(0xffd9f8ff);stroke(9);c.drawCircle(0,0,76,p);
+        solid(0xffe4e4e6);stroke(9);c.drawCircle(0,0,76,p);
     }
     private void bar(float x1,float y1,float x2,float y2,int top,int bottom){
         gradient(y1-17,y2+17,top,bottom);stroke(34);c.drawLine(x1,y1,x2,y2,p);
     }
     private void store(){
-        background(0xff00bdff,0xff0096ff,0xff006bf7);
+        background(0xff00b6fc,0xff008cff,0xff0066ec);
         bar(23,-109,-104,109,0xfff2fcff,0x9bbfddff);
         bar(-127,51,127,51,0xf0ecfcff,0xc997caff);
         bar(-23,-109,104,109,0xffd1f2ff,0xb19bceff);

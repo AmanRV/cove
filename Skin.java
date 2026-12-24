@@ -8,7 +8,7 @@ final class Skin {
     final RectF pill=new RectF(),card=new RectF(-125,-75,125,75);
     final Path shape=new Path(),chevron=new Path();
     final Shader edge=new LinearGradient(-126,-75,110,76,
-            new int[]{0xe6ffffff,0x25ffffff,0x08ffffff,0x8cffffff},null,Shader.TileMode.CLAMP);
+            new int[]{0x8cffffff,0x12ffffff,0x05000000,0x29ffffff},null,Shader.TileMode.CLAMP);
     final Shader rim=new LinearGradient(0,758,0,1030,
             new int[]{0x54ffffff,0x10ffffff,0x15ffffff,0x49ffffff},
             new float[]{0,.27f,.74f,1},Shader.TileMode.CLAMP);
@@ -16,7 +16,17 @@ final class Skin {
     final Shader avatar=new LinearGradient(0,55,0,106,0xffffd4cb,0xffbb619a,Shader.TileMode.CLAMP);
     final Shader shade=new LinearGradient(0,650,0,1080,0x00000000,0x77030a10,Shader.TileMode.CLAMP);
     final Matrix matrix=new Matrix();
+    // Cache a soft, inset contact shadow. Only its falloff extends past the tile.
+    final Bitmap contact=Bitmap.createBitmap(560,360,Bitmap.Config.ARGB_8888);
+    final RectF footprint=new RectF(-140,-90,140,90);
+    final Paint artwork=new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    final Paint shadow=new Paint(Paint.FILTER_BITMAP_FLAG);
     Skin(){
+        Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
+        pen.setColor(0x58000000);
+        pen.setMaskFilter(new BlurMaskFilter(10,BlurMaskFilter.Blur.NORMAL));
+        new Canvas(contact).drawRoundRect(33,40,527,334,60,60,pen);
+        contact.prepareToDraw();
         line.setStyle(Paint.Style.STROKE);line.setStrokeCap(Paint.Cap.ROUND);line.setStrokeJoin(Paint.Join.ROUND);
         chevron.moveTo(936,731);chevron.lineTo(960,722);chevron.lineTo(984,731);
     }
@@ -55,10 +65,11 @@ final class Skin {
         c.save();
         float scale=1+.219f*z;
         c.scale(scale,scale);
-        p.setColor(Color.WHITE);
-        c.drawBitmap(icon,null,card,p);
-        line.setShader(edge);line.setStrokeWidth(.72f+1.12f*z);
-        line.setAlpha((int)(98+157*z));
+        shadow.setAlpha((int)(155+80*z));
+        c.drawBitmap(contact,null,footprint,shadow);
+        c.drawBitmap(icon,null,card,artwork);
+        line.setShader(edge);line.setStrokeWidth(.65f+.45f*z);
+        line.setAlpha((int)(78+118*z));
         c.drawRoundRect(card,31,31,line);
         line.setShader(null);
         c.restore();
