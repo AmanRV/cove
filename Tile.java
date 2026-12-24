@@ -24,7 +24,7 @@ final class Tile extends ImageView {
             setContentDescription(info.loadLabel(pm));
             if(index<3){
                 Drawable banner=info.loadBanner(pm);
-                if(banner==null) banner=pm.getActivityBanner(pm.getLeanbackLaunchIntentForPackage(pkg));
+                if(banner==null && pm.getLeanbackLaunchIntentForPackage(pkg)!=null) banner=pm.getActivityBanner(pm.getLeanbackLaunchIntentForPackage(pkg));
                 if(banner==null) {banner=info.loadIcon(pm);setScaleType(ScaleType.FIT_CENTER);}
                 setImageDrawable(banner);
             }

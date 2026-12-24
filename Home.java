@@ -27,7 +27,14 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
     Scene scene,previous;
     int selected=2,index=-1,width;
     long move,fade,deadline;
-    AlertDialog drawer;
+    ArrayList<String> packages;
+    ArrayList<String> names;
+    Bitmap[] page;
+    int cursor, pageStart;
+    final Paint caption=new Paint(3);
+    final Runnable release=()->{
+        if(!visible){previous=null;scene=null;deadline=0;page=null;packages=null;}
+    };
 
     public void onCreate(Bundle state){
         super.onCreate(state);
@@ -44,23 +51,29 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
         clock.setTextAlign(Paint.Align.RIGHT);clock.setColor(0xdaffffff);
         clock.setShadowLayer(12,1,3,0x66000000);
         for(int i=0;i<5;i++){
-            Tile t=new Tile(this,apps[i],i,2);
-            t.layout(0,0,600,360);
-            icons[i]=Bitmap.createBitmap(600,360,Bitmap.Config.ARGB_8888);
-            Canvas icon=new Canvas(icons[i]); Path mask=new Path();mask.addRoundRect(0,0,600,360,54,54,Path.Direction.CW);icon.clipPath(mask);t.draw(icon);
-            icons[i].prepareToDraw();
+            icons[i]=makeTile(apps[i],i);
         }
+        caption.setTypeface(clock.getTypeface());
+        caption.setTextAlign(Paint.Align.CENTER);
+    }
+    Bitmap makeTile(String pkg,int i){
+            Tile t=new Tile(this,pkg,i,2);
+            t.layout(0,0,600,360);
+            Bitmap iconBitmap=Bitmap.createBitmap(600,360,Bitmap.Config.ARGB_8888);
+            Canvas icon=new Canvas(iconBitmap); Path mask=new Path();mask.addRoundRect(0,0,600,360,54,54,Path.Direction.CW);icon.clipPath(mask);t.draw(icon);
+            iconBitmap.prepareToDraw();
+            return iconBitmap;
     }
 
     public void surfaceCreated(SurfaceHolder holder){ready=true;draw();}
     public void surfaceChanged(SurfaceHolder holder,int format,int w,int h){draw();}
     public void surfaceDestroyed(SurfaceHolder holder){ready=false;}
-    protected void onResume(){super.onResume();visible=true;tick.run();}
-    protected void onPause(){visible=false;ui.removeCallbacks(rotate);ui.removeCallbacks(tick);super.onPause();}
-    protected void onDestroy(){worker.shutdownNow();super.onDestroy();}
+    protected void onResume(){super.onResume();ui.removeCallbacks(release);visible=true;tick.run();}
+    protected void onPause(){visible=false;ui.postDelayed(release,30000);ui.removeCallbacks(rotate);ui.removeCallbacks(tick);super.onPause();}
+    protected void onDestroy(){ui.removeCallbacksAndMessages(null);worker.shutdownNow();super.onDestroy();}
     protected void onNewIntent(Intent intent){
         super.onNewIntent(intent);
-        if(drawer!=null)drawer.dismiss();
+        closeGrid();
     }
     final Runnable tick=new Runnable(){
         public void run(){
@@ -73,7 +86,7 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
         }
     };
     void next(){
-        if(loading)return;
+        if(loading||previous!=null && visible && SystemClock.uptimeMillis()-fade<550)return;
         loading=true;
         index=(index+1)%3;
         worker.execute(()->{
@@ -131,11 +144,13 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
                 c.drawBitmap(icons[i],null,tile,paint);
                 c.restore();
             }
+            if(packages!=null)drawGrid(c);
         }finally{holder.unlockCanvasAndPost(c);}
         surface.removeCallbacks(frame);
         if(t<1||previous!=null)surface.postOnAnimation(frame);
     }
     public boolean onKeyDown(int key,KeyEvent event){
+        if(packages!=null)return gridKey(key,event);
         switch(key){
             case KeyEvent.KEYCODE_DPAD_LEFT:
             case KeyEvent.KEYCODE_DPAD_RIGHT:
@@ -155,7 +170,7 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
             default:return super.onKeyDown(key,event);
         }
     }
-    public void onBackPressed(){}
+    public void onBackPressed(){closeGrid();}
     void open(String pkg){
         Intent intent=getPackageManager().getLeanbackLaunchIntentForPackage(pkg);
         if(intent==null)intent=getPackageManager().getLaunchIntentForPackage(pkg);
@@ -166,13 +181,64 @@ public final class Home extends Activity implements SurfaceHolder.Callback {
     }
     void allApps(){
         PackageManager pm=getPackageManager();
-        TreeMap<String,String> list=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        packages=new ArrayList<>();
+        names=new ArrayList<>();
         Intent query=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER);
-        for(ResolveInfo info:pm.queryIntentActivities(query,0)){
+        List<ResolveInfo> results=pm.queryIntentActivities(query,0);
+        results.sort(new ResolveInfo.DisplayNameComparator(pm));
+        for(ResolveInfo info:results){
             String pkg=info.activityInfo.packageName;
-            if(!getPackageName().equals(pkg))list.put(info.loadLabel(pm).toString(),pkg);
+            if(!getPackageName().equals(pkg)&&!packages.contains(pkg)){
+                packages.add(pkg); names.add(info.loadLabel(pm).toString());
+            }
         }
-        String[] names=list.keySet().toArray(new String[0]);
-        drawer=new AlertDialog.Builder(this).setTitle("Apps").setItems(names,(d,i)->open(list.get(names[i]))).show();
+        if(packages.isEmpty()){closeGrid();return;}
+        cursor=Math.max(0,packages.indexOf(apps[selected]));
+        loadPage();
+    }
+    void loadPage(){
+        pageStart=cursor/15*15;
+        page=new Bitmap[Math.min(15,packages.size()-pageStart)];
+        for(int i=0;i<page.length;i++){
+            String pkg=packages.get(i+pageStart);
+            int n=Arrays.asList(apps).indexOf(pkg);
+            page[i]=n>=0?icons[n]:makeTile(pkg,-1);
+        }
+        draw();
+    }
+    void closeGrid(){packages=null;page=null;draw();}
+    boolean gridKey(int key,KeyEvent e){
+        switch(key){
+            case KeyEvent.KEYCODE_BACK:case KeyEvent.KEYCODE_MENU:closeGrid();return true;
+            case KeyEvent.KEYCODE_DPAD_UP:if(cursor<5){closeGrid();return true;}cursor-=5;break;
+            case KeyEvent.KEYCODE_DPAD_DOWN:if((cursor/5+1)*5<packages.size())cursor=Math.min(cursor+5,packages.size()-1);break;
+            case KeyEvent.KEYCODE_DPAD_LEFT:cursor=Math.max(cursor-1,0);break;
+            case KeyEvent.KEYCODE_DPAD_RIGHT:cursor=Math.min(cursor+1,packages.size()-1);break;
+            case KeyEvent.KEYCODE_DPAD_CENTER:case KeyEvent.KEYCODE_ENTER:
+                if(e.getRepeatCount()==0){String pkg=packages.get(cursor);closeGrid();open(pkg);}return true;
+            default:return false;
+        }
+        if(cursor/15!=pageStart/15)loadPage();else draw();
+        return true;
+    }
+    void drawGrid(Canvas c){
+        c.drawBitmap(scene.frost,null,screen,paint);
+        c.drawColor(0x99081220);
+        caption.setTextSize(54);caption.setColor(Color.WHITE);caption.setTextAlign(Paint.Align.LEFT);
+        c.drawText("Apps",100,112,caption);
+        caption.setTextAlign(Paint.Align.CENTER);caption.setTextSize(30);
+        for(int i=0;i<page.length;i++){
+            boolean active=i+pageStart==cursor;
+            float x=960+(i%5-2)*355,y=282+i/5*295;
+            c.save();c.translate(x,y);
+            if(active)c.scale(1.12f,1.12f);
+            if(active)c.drawRoundRect(-154,-94,154,94,31,31,paint);
+            tile.set(-150,-90,150,90);c.drawBitmap(page[i],null,tile,paint);
+            c.restore();
+            caption.setColor(active?Color.WHITE:0xbfffffff);
+            String title=names.get(i+pageStart);
+            while(caption.measureText(title)>310)title=title.substring(0,title.length()-2)+"…";
+            c.drawText(title,x,y+146,caption);
+        }
     }
 }
